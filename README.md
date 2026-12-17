@@ -19,8 +19,11 @@ machine with `python3`.
 ```
 days/
   2026-12-17_zmp-bipedal-balance/
-    zmp_balance.py    # ZMP / LIPM balance controller (stdlib only)
-    README.md         # formulation, architecture, usage, verified output
+    zmp_balance.py       # ZMP / LIPM balance controller (stdlib only)
+    README.md            # formulation, architecture, usage, verified output
+  2026-12-18_humanoid-arm-fk-ik/
+    arm_kinematics.py    # 5-DOF arm FK + damped-least-squares IK (stdlib only)
+    README.md
 ```
 
 ## Daily Index
@@ -28,18 +31,22 @@ days/
 | Date | Topic | Module | Notes |
 | --- | --- | --- | --- |
 | 2026-12-17 | ZMP balance & LIPM walking: support-polygon stability margins, ankle strategy, capture-point footstep placement | [`zmp_balance.py`](days/2026-12-17_zmp-bipedal-balance/zmp_balance.py) | [README](days/2026-12-17_zmp-bipedal-balance/README.md) |
+| 2026-12-18 | Humanoid arm forward & inverse kinematics: 5-DOF chain, geometric Jacobian, Levenberg–Marquardt damped least squares, joint limits, null-space posture task, manipulability & workspace | [`arm_kinematics.py`](days/2026-12-18_humanoid-arm-fk-ik/arm_kinematics.py) | [README](days/2026-12-18_humanoid-arm-fk-ik/README.md) |
 
 ## Running an Entry
 
 ```bash
-cd days/2026-12-17_zmp-bipedal-balance
-python3 zmp_balance.py
+cd days/2026-12-18_humanoid-arm-fk-ik
+python3 arm_kinematics.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
-passes: closed-form dynamics are compared against an independent RK4 integrator, and
-stability margins are checked at every simulated control tick. A failing check raises
-`AssertionError`, so a green run is a real verification rather than a printout.
+passes. Day 1 compares its closed-form pendulum dynamics against an independent RK4
+integrator and checks a stability margin at every simulated control tick; day 2 compares
+its analytic Jacobian against central differences, its damped iteration against
+closed-form and hand-computed poses, and its joint limits and residuals against the
+physical reach of the arm. A failing check raises `AssertionError`, so a green run is a
+real verification rather than a printout.
 
 ## Conventions
 
