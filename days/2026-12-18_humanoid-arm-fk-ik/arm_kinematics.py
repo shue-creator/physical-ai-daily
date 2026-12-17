@@ -678,8 +678,9 @@ def solve_ik(chain: ArmChain, target: Vec3, q_init: Optional[Sequence[float]] = 
     task hierarchy strict when a joint is being driven off its stop. If even
     the repaired candidate is worse than the current pose, the iteration falls
     back to the task-only step, and if that is worse too the step is rejected
-    and ``lambda`` grows - so no iterate is ever committed that makes the
-    position error worse.
+    and ``lambda`` grows. So the position error is never allowed to grow, with
+    one deliberate exception: once it is already inside the tolerance, a
+    posture step is accepted as long as it leaves the error inside it too.
     """
     q = chain.clamp(q_init if q_init is not None else chain.mid_range())
     lam = max(settings.damping, settings.min_damping)
