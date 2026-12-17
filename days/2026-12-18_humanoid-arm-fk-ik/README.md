@@ -210,7 +210,27 @@ and the shell is 60.3 cm thick. It is not uniform — the −60° shoulder-exten
 removes a wedge behind the back at short range — which is why the module audits
 reachability direction by direction instead of trusting the two radii alone.
 
-## Code Architecture
+## How It Works
+
+One solve runs the same sequence a resolved-rate controller runs, with two extra guards:
+
+1. **Forward pass** — `ArmChain.forward(q)` walks the chain once and returns the tool
+   point, the tool rotation, and every joint's world axis and centre.
+2. **Error and Jacobian** — `e = p_target - p(q)`; `J` is assembled from the joint frames
+   with four vector operations per joint.
+3. **Damped step** — `dq = J^T (J J^T + λ² I)^-1 e` is solved with a 3 × 3 Cholesky
+   factorisation, the null-space posture gradient is projected in with `N = I - J⁺ J`,
+   and the increment is clipped to 0.35 rad and to the joint limits.
+4. **Accept, repair, or damp harder** — the candidate pose is evaluated by forward
+   kinematics. If it reduces the error it is accepted and `λ` shrinks (× 0.6). If it does
+   not, the primary task is repaired at the candidate posture, the task-only step is tried
+   as a fallback, and if everything fails `λ` grows (× 3) and the same iterate is retried.
+
+The loop stops at `1e-10 m`, at `max_iterations`, or after twelve consecutive rejected
+steps — the last case being how an unreachable target is reported honestly instead of
+being dressed up as a solution.
+
+### Code Architecture
 
 | Component | Responsibility |
 |---|---|
