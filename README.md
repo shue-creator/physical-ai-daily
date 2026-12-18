@@ -24,6 +24,9 @@ days/
   2026-12-18_humanoid-arm-fk-ik/
     arm_kinematics.py    # 5-DOF arm FK + damped-least-squares IK (stdlib only)
     README.md
+  2026-12-19_imu-attitude-eskf/
+    imu_fusion.py        # IMU attitude: complementary filter + 1D/2D ESKF (stdlib only)
+    README.md
 ```
 
 ## Daily Index
@@ -32,12 +35,13 @@ days/
 | --- | --- | --- | --- |
 | 2026-12-17 | ZMP balance & LIPM walking: support-polygon stability margins, ankle strategy, capture-point footstep placement | [`zmp_balance.py`](days/2026-12-17_zmp-bipedal-balance/zmp_balance.py) | [README](days/2026-12-17_zmp-bipedal-balance/README.md) |
 | 2026-12-18 | Humanoid arm forward & inverse kinematics: 5-DOF chain, geometric Jacobian, Levenberg–Marquardt damped least squares, joint limits, null-space posture task, manipulability & workspace | [`arm_kinematics.py`](days/2026-12-18_humanoid-arm-fk-ik/arm_kinematics.py) | [README](days/2026-12-18_humanoid-arm-fk-ik/README.md) |
+| 2026-12-19 | IMU attitude estimation: complementary filter with adaptive gain, per-axis `[angle, bias]` error-state Kalman filter, coupled 4-state ESKF on SO(3), Mahalanobis gating, synthetic humanoid walking / push-recovery data | [`imu_fusion.py`](days/2026-12-19_imu-attitude-eskf/imu_fusion.py) | [README](days/2026-12-19_imu-attitude-eskf/README.md) |
 
 ## Running an Entry
 
 ```bash
-cd days/2026-12-18_humanoid-arm-fk-ik
-python3 arm_kinematics.py
+cd days/2026-12-19_imu-attitude-eskf
+python3 imu_fusion.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -45,8 +49,11 @@ passes. Day 1 compares its closed-form pendulum dynamics against an independent 
 integrator and checks a stability margin at every simulated control tick; day 2 compares
 its analytic Jacobian against central differences, its damped iteration against
 closed-form and hand-computed poses, and its joint limits and residuals against the
-physical reach of the arm. A failing check raises `AssertionError`, so a green run is a
-real verification rather than a printout.
+physical reach of the arm; day 3 generates a 60 s humanoid IMU stream from an analytic
+trajectory, checks the trajectory's dual-number derivative against a quaternion
+difference, and scores four estimators against the truth by RMSE, bias convergence,
+outlier rejection and 15-minute numerical stability. A failing check raises
+`AssertionError`, so a green run is a real verification rather than a printout.
 
 ## Conventions
 
