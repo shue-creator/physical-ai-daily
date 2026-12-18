@@ -9,10 +9,11 @@
 
 ## Overview
 
-Every humanoid that walks carries an IMU in its trunk and has to answer one question at
-500 Hz: *which way is up?* The answer is what lets the whole-body controller keep the
-centre of mass over the support polygon, what stops the arms from fighting the balance
-controller, and what tells a fall detector that the robot is past the point of no return.
+Every humanoid that walks carries an IMU in its trunk and has to answer one question on
+every control tick: *which way is up?* The answer is what lets the whole-body controller
+keep the centre of mass over the support polygon, what stops the arms from fighting the
+balance controller, and what tells a fall detector that the robot is past the point of no
+return.
 
 The two sensors needed for it are complementary by nature and useless alone:
 
@@ -522,11 +523,13 @@ IMU attitude estimation - complementary filter and 1D/2D error-state Kalman filt
   `gauge_yaw=False` scores 0.210 deg against 0.213 deg, i.e. the gauge is not what makes
   the tilt estimate accurate (tilt is heading-invariant). Without it the nominal yaw reaches
   14.9 deg in 60 s from the unestimated gyro `z` bias, which is why it is kept.
-* **Honest head-to-head** — the coupled 2-D ESKF is the best estimator on this scenario
-  (0.174 deg) but not on every phase: over 8 seeds it is 0.06 deg *worse* than the
-  per-axis pair while walking (0.311 vs 0.248 deg) and 0.014 deg *better* on the push
-  (0.058 vs 0.072 deg). The coupled filter is preferred for the consistency and the
-  guaranteed orthonormal attitude, not because it wins every column of the table.
+* **Honest head-to-head** — on the reported seed the coupled 2-D ESKF is the best estimator
+  (0.174 deg against 0.186 deg for the per-axis pair), but over 8 seeds the ordering
+  reverses (0.227 against 0.183 deg): the coupled filter is 0.06 deg *worse* while walking
+  (0.311 vs 0.248 deg) and 0.014 deg *better* on the push transient (0.058 vs 0.072 deg).
+  The per-axis pair is the more accurate of the two here; the coupled filter is the one to
+  reach for when a consistent 2-DOF innovation covariance and a guaranteed orthonormal
+  attitude matter more than two hundredths of a degree.
 
 ## Limitations and Next Steps
 
