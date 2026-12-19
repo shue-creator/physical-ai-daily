@@ -27,6 +27,9 @@ days/
   2026-12-19_imu-attitude-eskf/
     imu_fusion.py        # IMU attitude: complementary filter + 1D/2D ESKF (stdlib only)
     README.md
+  2026-12-20_computed-torque-leg-control/
+    leg_torque_control.py  # 3-DOF leg Euler-Lagrange dynamics + PD / PD+G / CTC (stdlib only)
+    README.md
 ```
 
 ## Daily Index
@@ -36,12 +39,13 @@ days/
 | 2026-12-17 | ZMP balance & LIPM walking: support-polygon stability margins, ankle strategy, capture-point footstep placement | [`zmp_balance.py`](days/2026-12-17_zmp-bipedal-balance/zmp_balance.py) | [README](days/2026-12-17_zmp-bipedal-balance/README.md) |
 | 2026-12-18 | Humanoid arm forward & inverse kinematics: 5-DOF chain, geometric Jacobian, Levenberg–Marquardt damped least squares, joint limits, null-space posture task, manipulability & workspace | [`arm_kinematics.py`](days/2026-12-18_humanoid-arm-fk-ik/arm_kinematics.py) | [README](days/2026-12-18_humanoid-arm-fk-ik/README.md) |
 | 2026-12-19 | IMU attitude estimation: complementary filter with adaptive gain, per-axis `[angle, bias]` error-state Kalman filter, coupled 4-state ESKF on SO(3), Mahalanobis gating, synthetic humanoid walking / push-recovery data | [`imu_fusion.py`](days/2026-12-19_imu-attitude-eskf/imu_fusion.py) | [README](days/2026-12-19_imu-attitude-eskf/README.md) |
+| 2026-12-20 | Planar 3-DOF humanoid leg dynamics & joint-torque control: analytic Euler–Lagrange model (`M`, Christoffel `C`, gravity), free-fall energy conservation, PD / PD+gravity / computed-torque control, CTC with integral action under ±20 % mass-inertia mismatch, torque saturation | [`leg_torque_control.py`](days/2026-12-20_computed-torque-leg-control/leg_torque_control.py) | [README](days/2026-12-20_computed-torque-leg-control/README.md) |
 
 ## Running an Entry
 
 ```bash
-cd days/2026-12-19_imu-attitude-eskf
-python3 imu_fusion.py
+cd days/2026-12-20_computed-torque-leg-control
+python3 leg_torque_control.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -52,8 +56,13 @@ closed-form and hand-computed poses, and its joint limits and residuals against 
 physical reach of the arm; day 3 generates a 60 s humanoid IMU stream from an analytic
 trajectory, checks the trajectory's dual-number derivative against a quaternion
 difference, and scores four estimators against the truth by RMSE, bias convergence,
-outlier rejection and 15-minute numerical stability. A failing check raises
-`AssertionError`, so a green run is a real verification rather than a printout.
+outlier rejection and 15-minute numerical stability; day 4 builds a 3-link planar leg's
+Euler–Lagrange dynamics from closed-form expressions, checks the mass matrix and the
+skew-symmetry of `Mdot - 2C`, conserves free-fall energy with RK4, and compares PD,
+PD+gravity and computed-torque control (plus an integral variant) on sinusoidal,
+minimum-jerk and step-hold references under model mismatch and torque saturation.
+A failing check raises `AssertionError`, so a green run is a real verification rather
+than a printout.
 
 ## Conventions
 
