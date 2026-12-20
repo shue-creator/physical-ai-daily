@@ -30,6 +30,9 @@ days/
   2026-12-20_computed-torque-leg-control/
     leg_torque_control.py  # 3-DOF leg Euler-Lagrange dynamics + PD / PD+G / CTC (stdlib only)
     README.md
+  2026-12-21_gait-phase-swing-trajectory/
+    gait_phase_swing.py    # gait phase FSM (debounced contact) + swing-foot trajectory + swing-leg IK (stdlib only)
+    README.md
 ```
 
 ## Daily Index
@@ -40,12 +43,13 @@ days/
 | 2026-12-18 | Humanoid arm forward & inverse kinematics: 5-DOF chain, geometric Jacobian, Levenberg–Marquardt damped least squares, joint limits, null-space posture task, manipulability & workspace | [`arm_kinematics.py`](days/2026-12-18_humanoid-arm-fk-ik/arm_kinematics.py) | [README](days/2026-12-18_humanoid-arm-fk-ik/README.md) |
 | 2026-12-19 | IMU attitude estimation: complementary filter with adaptive gain, per-axis `[angle, bias]` error-state Kalman filter, coupled 4-state ESKF on SO(3), Mahalanobis gating, synthetic humanoid walking / push-recovery data | [`imu_fusion.py`](days/2026-12-19_imu-attitude-eskf/imu_fusion.py) | [README](days/2026-12-19_imu-attitude-eskf/README.md) |
 | 2026-12-20 | Planar 3-DOF humanoid leg dynamics & joint-torque control: analytic Euler–Lagrange model (`M`, Christoffel `C`, gravity), free-fall energy conservation, PD / PD+gravity / computed-torque control, CTC with integral action under ±20 % mass-inertia mismatch, torque saturation | [`leg_torque_control.py`](days/2026-12-20_computed-torque-leg-control/leg_torque_control.py) | [README](days/2026-12-20_computed-torque-leg-control/README.md) |
+| 2026-12-21 | Bipedal gait phase state machine & swing-foot trajectory: double/single-support FSM with 5/3 ms contact debouncing and fault guards, minimum-jerk horizontal + smootherstep vertical swing path, cycloid/cubic profile comparison, closed-form swing-leg IK with joint-limit audit, late/early touchdown, contact-spike, bounce, missed-contact and stance-loss stress tests | [`gait_phase_swing.py`](days/2026-12-21_gait-phase-swing-trajectory/gait_phase_swing.py) | [README](days/2026-12-21_gait-phase-swing-trajectory/README.md) |
 
 ## Running an Entry
 
 ```bash
-cd days/2026-12-20_computed-torque-leg-control
-python3 leg_torque_control.py
+cd days/2026-12-21_gait-phase-swing-trajectory
+python3 gait_phase_swing.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -60,7 +64,12 @@ outlier rejection and 15-minute numerical stability; day 4 builds a 3-link plana
 Euler–Lagrange dynamics from closed-form expressions, checks the mass matrix and the
 skew-symmetry of `Mdot - 2C`, conserves free-fall energy with RK4, and compares PD,
 PD+gravity and computed-torque control (plus an integral variant) on sinusoidal,
-minimum-jerk and step-hold references under model mismatch and torque saturation.
+minimum-jerk and step-hold references under model mismatch and torque saturation;
+day 5 drives a contact-debounced gait phase FSM over a 24-step walk against a
+simulated contact timeline, checks the swing-foot trajectory endpoints, peaks and
+clearances, audits the closed-form swing-leg IK over the whole walk, and injects a
+late touchdown, an early touchdown, a 2 ms in-air contact spike, a touchdown
+bounce, a missed contact and a stance-foot loss.
 A failing check raises `AssertionError`, so a green run is a real verification rather
 than a printout.
 
