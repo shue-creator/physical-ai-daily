@@ -33,6 +33,9 @@ days/
   2026-12-21_gait-phase-swing-trajectory/
     gait_phase_swing.py    # gait phase FSM (debounced contact) + swing-foot trajectory + swing-leg IK (stdlib only)
     README.md
+  2026-12-22_actuator-fault-diagnostics/
+    actuator_diagnostics.py  # actuator fault detection, I^2 t thermal derating and safety interlock FSM (stdlib only)
+    README.md
 ```
 
 ## Daily Index
@@ -44,12 +47,13 @@ days/
 | 2026-12-19 | IMU attitude estimation: complementary filter with adaptive gain, per-axis `[angle, bias]` error-state Kalman filter, coupled 4-state ESKF on SO(3), Mahalanobis gating, synthetic humanoid walking / push-recovery data | [`imu_fusion.py`](days/2026-12-19_imu-attitude-eskf/imu_fusion.py) | [README](days/2026-12-19_imu-attitude-eskf/README.md) |
 | 2026-12-20 | Planar 3-DOF humanoid leg dynamics & joint-torque control: analytic Euler–Lagrange model (`M`, Christoffel `C`, gravity), free-fall energy conservation, PD / PD+gravity / computed-torque control, CTC with integral action under ±20 % mass-inertia mismatch, torque saturation | [`leg_torque_control.py`](days/2026-12-20_computed-torque-leg-control/leg_torque_control.py) | [README](days/2026-12-20_computed-torque-leg-control/README.md) |
 | 2026-12-21 | Bipedal gait phase state machine & swing-foot trajectory: double/single-support FSM with 5/3 ms contact debouncing and fault guards, minimum-jerk horizontal + smootherstep vertical swing path, cycloid/cubic profile comparison, closed-form swing-leg IK with joint-limit audit, late/early touchdown, contact-spike, bounce, missed-contact and stance-loss stress tests | [`gait_phase_swing.py`](days/2026-12-21_gait-phase-swing-trajectory/gait_phase_swing.py) | [README](days/2026-12-21_gait-phase-swing-trajectory/README.md) |
+| 2026-12-22 | Actuator fault detection, I²t thermal derating & safety interlock FSM: PMSM/BLDC torque–current–voltage model, first-order winding thermal replica + I²t accumulator, debounced diagnostics (peak/sustained over-current, DC-bus over/under-voltage, thermal warn/trip, encoder jump residual & back-EMF freeze check, watchdog), linear torque derating with solved thermal equilibrium, and INIT → READY → ACTIVE → DERATED → FAULT_LATCHED → E_STOP with explicit `clear_fault()` recovery conditions, validated over 8 commissioning scenarios | [`actuator_diagnostics.py`](days/2026-12-22_actuator-fault-diagnostics/actuator_diagnostics.py) | [README](days/2026-12-22_actuator-fault-diagnostics/README.md) |
 
 ## Running an Entry
 
 ```bash
-cd days/2026-12-21_gait-phase-swing-trajectory
-python3 gait_phase_swing.py
+cd days/2026-12-22_actuator-fault-diagnostics
+python3 actuator_diagnostics.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -69,7 +73,14 @@ day 5 drives a contact-debounced gait phase FSM over a 24-step walk against a
 simulated contact timeline, checks the swing-foot trajectory endpoints, peaks and
 clearances, audits the closed-form swing-leg IK over the whole walk, and injects a
 late touchdown, an early touchdown, a 2 ms in-air contact spike, a touchdown
-bounce, a missed contact and a stance-foot loss.
+bounce, a missed contact and a stance-foot loss; day 6 models a 48 V humanoid
+joint actuator from the drive side — torque/current/voltage and DC-bus models,
+a first-order winding thermal model with an I²t accumulator, eight debounced
+fault channels (over-current peak and sustained, bus over/under-voltage,
+thermal warning and trip, encoder jump and freeze, watchdog), a linear torque
+derating curve whose equilibrium it solves and reproduces, and a latched
+safety interlock state machine whose recovery conditions it probes (rejected
+pulses, trip latencies, recovery dwell, encoder resync, cool-down).
 A failing check raises `AssertionError`, so a green run is a real verification rather
 than a printout.
 
