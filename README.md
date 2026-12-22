@@ -36,12 +36,16 @@ days/
   2026-12-22_actuator-fault-diagnostics/
     actuator_diagnostics.py  # actuator fault detection, I^2 t thermal derating and safety interlock FSM (stdlib only)
     README.md
+  2026-12-23_can-uart-frame-diagnostics/
+    actuator_bus_diagnostics.py  # COBS frame codec, CRC-8/CRC-16, CAN error FSM, bus health logger + troubleshooting report (stdlib only)
+    README.md
 ```
 
 ## Daily Index
 
 | Date | Topic | Module | Notes |
 | --- | --- | --- | --- |
+| 2026-12-23 | Actuator bus frame parser, CRC verification & field diagnostics: COBS-framed binary frames (header CRC-8 + frame CRC-16), checksum detection bounds, CAN `TEC`/`REC` error-confinement state machine (`ERROR_PASSIVE`, `BUS_OFF`, 128 × 11 recessive-bit recovery), stream parser error taxonomy, sequence-gap loss, latency p99 / jitter, bus load and offline timeout metrics, and a rule-based FSE troubleshooting report over 7 scenarios | [`actuator_bus_diagnostics.py`](days/2026-12-23_can-uart-frame-diagnostics/actuator_bus_diagnostics.py) | [README](days/2026-12-23_can-uart-frame-diagnostics/README.md) |
 | 2026-12-17 | ZMP balance & LIPM walking: support-polygon stability margins, ankle strategy, capture-point footstep placement | [`zmp_balance.py`](days/2026-12-17_zmp-bipedal-balance/zmp_balance.py) | [README](days/2026-12-17_zmp-bipedal-balance/README.md) |
 | 2026-12-18 | Humanoid arm forward & inverse kinematics: 5-DOF chain, geometric Jacobian, Levenberg–Marquardt damped least squares, joint limits, null-space posture task, manipulability & workspace | [`arm_kinematics.py`](days/2026-12-18_humanoid-arm-fk-ik/arm_kinematics.py) | [README](days/2026-12-18_humanoid-arm-fk-ik/README.md) |
 | 2026-12-19 | IMU attitude estimation: complementary filter with adaptive gain, per-axis `[angle, bias]` error-state Kalman filter, coupled 4-state ESKF on SO(3), Mahalanobis gating, synthetic humanoid walking / push-recovery data | [`imu_fusion.py`](days/2026-12-19_imu-attitude-eskf/imu_fusion.py) | [README](days/2026-12-19_imu-attitude-eskf/README.md) |
@@ -52,8 +56,8 @@ days/
 ## Running an Entry
 
 ```bash
-cd days/2026-12-22_actuator-fault-diagnostics
-python3 actuator_diagnostics.py
+cd days/2026-12-23_can-uart-frame-diagnostics
+python3 actuator_bus_diagnostics.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -80,7 +84,18 @@ fault channels (over-current peak and sustained, bus over/under-voltage,
 thermal warning and trip, encoder jump and freeze, watchdog), a linear torque
 derating curve whose equilibrium it solves and reproduces, and a latched
 safety interlock state machine whose recovery conditions it probes (rejected
-pulses, trip latencies, recovery dwell, encoder resync, cool-down).
+pulses, trip latencies, recovery dwell, encoder resync, cool-down); day 7
+builds the bus diagnostics layer — a COBS-framed binary frame codec with a
+CRC-8 header guard and a CRC-16 frame checksum and measured error-detection
+bounds, a CAN error-counter confinement state machine (TEC/REC,
+ERROR_PASSIVE, BUS_OFF, 128 x 11 recessive-bit recovery), an incremental
+stream parser with eleven error classes that resynchronises after any bad
+block, and a telemetry logger that measures sequence-gap loss, latency
+percentiles, inter-arrival jitter, bus load and per-node offline timeouts,
+feeding a rule-based field troubleshooting report — verified over seven
+scenarios from a nominal 6-node 1 kHz bus to EMI bit flips, COBS framing
+corruption, drop bursts with transmit stalls, a node disconnect, a BUS_OFF
+recovery and a mixed field incident.
 A failing check raises `AssertionError`, so a green run is a real verification rather
 than a printout.
 
