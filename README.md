@@ -39,12 +39,16 @@ days/
   2026-12-23_can-uart-frame-diagnostics/
     actuator_bus_diagnostics.py  # COBS frame codec, CRC-8/CRC-16, CAN error FSM, bus health logger + troubleshooting report (stdlib only)
     README.md
+  2026-12-24_ros2-qos-control-node/
+    ros2_qos_simulator.py  # ROS 2-style topic/QoS broker, executor model and FSE loop-health report (stdlib only)
+    README.md
 ```
 
 ## Daily Index
 
 | Date | Topic | Module | Notes |
 | --- | --- | --- | --- |
+| 2026-12-24 | ROS 2-compatible control node, topic/QoS broker & executor simulator: typed topics (`/joint_states`, `/cmd_torque`, `/imu/data`, `/diagnostics`, `/e_stop`, `/robot_config`), QoS profiles (Reliability / Durability / History / Deadline / Liveliness) with Request-vs-Offered compatibility matching, TRANSIENT_LOCAL late join, RELIABLE retransmission vs BEST_EFFORT on a lossy / jittery link, deadline & liveliness monitors driving a latched E-Stop fail-safe, Single-Threaded vs Multi-Threaded executor head-of-line blocking, and a rule-based FSE/FAE field summary over 6 verified scenarios | [`ros2_qos_simulator.py`](days/2026-12-24_ros2-qos-control-node/ros2_qos_simulator.py) | [README](days/2026-12-24_ros2-qos-control-node/README.md) |
 | 2026-12-23 | Actuator bus frame parser, CRC verification & field diagnostics: COBS-framed binary frames (header CRC-8 + frame CRC-16), checksum detection bounds, CAN `TEC`/`REC` error-confinement state machine (`ERROR_PASSIVE`, `BUS_OFF`, 128 × 11 recessive-bit recovery), stream parser error taxonomy, sequence-gap loss, latency p99 / jitter, bus load and offline timeout metrics, and a rule-based FSE troubleshooting report over 7 scenarios | [`actuator_bus_diagnostics.py`](days/2026-12-23_can-uart-frame-diagnostics/actuator_bus_diagnostics.py) | [README](days/2026-12-23_can-uart-frame-diagnostics/README.md) |
 | 2026-12-17 | ZMP balance & LIPM walking: support-polygon stability margins, ankle strategy, capture-point footstep placement | [`zmp_balance.py`](days/2026-12-17_zmp-bipedal-balance/zmp_balance.py) | [README](days/2026-12-17_zmp-bipedal-balance/README.md) |
 | 2026-12-18 | Humanoid arm forward & inverse kinematics: 5-DOF chain, geometric Jacobian, Levenberg–Marquardt damped least squares, joint limits, null-space posture task, manipulability & workspace | [`arm_kinematics.py`](days/2026-12-18_humanoid-arm-fk-ik/arm_kinematics.py) | [README](days/2026-12-18_humanoid-arm-fk-ik/README.md) |
@@ -56,8 +60,8 @@ days/
 ## Running an Entry
 
 ```bash
-cd days/2026-12-23_can-uart-frame-diagnostics
-python3 actuator_bus_diagnostics.py
+cd days/2026-12-24_ros2-qos-control-node
+python3 ros2_qos_simulator.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -95,7 +99,13 @@ percentiles, inter-arrival jitter, bus load and per-node offline timeouts,
 feeding a rule-based field troubleshooting report — verified over seven
 scenarios from a nominal 6-node 1 kHz bus to EMI bit flips, COBS framing
 corruption, drop bursts with transmit stalls, a node disconnect, a BUS_OFF
-recovery and a mixed field incident.
+recovery and a mixed field incident; day 8 wires a five-node ROS 2-style control
+stack through a typed publish/subscribe broker - QoS profiles with RxO matching,
+TRANSIENT_LOCAL retained state for late joiners, a lossy / jittery link with
+RELIABLE retransmission compared against BEST_EFFORT, deadline and liveliness
+monitors driving a latched E-Stop fail-safe, and single-threaded vs multi-threaded
+executor head-of-line blocking - and closes with a rule-based FSE/FAE loop-health
+summary, verified over six scenarios.
 A failing check raises `AssertionError`, so a green run is a real verification rather
 than a printout.
 
