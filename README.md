@@ -42,12 +42,16 @@ days/
   2026-12-24_ros2-qos-control-node/
     ros2_qos_simulator.py  # ROS 2-style topic/QoS broker, executor model and FSE loop-health report (stdlib only)
     README.md
+  2026-12-25_force-torque-grasp-slip-controller/
+    grasp_slip_controller.py  # friction cone + contact models, tactile/F-T sensors, slip detector, grasp FSM (stdlib only)
+    README.md
 ```
 
 ## Daily Index
 
 | Date | Topic | Module | Notes |
 | --- | --- | --- | --- |
+| 2026-12-25 | Tactile / force-torque grasp controller & slip detection: two-pad Coulomb friction cone, Hunt-Crossley and Kelvin-Voigt contact models, 6x6 tactile taxel pads (parabolic contact patch, noise, bias drift, 300 Hz slip vibration) and a 6-axis wrist F/T sensor with a least-squares tare, a three-channel slip detector (vibration energy, load residual, friction margin) with on/off debounce, and an IDLE / APPROACH / CONTACT / HOLD / SLIP_RECOVERY / RELEASE / FAULT controller with feed-forward + PI force control, `mu_hat` adaptation, crush ceiling and drop latch, verified over 6 scenarios | [`grasp_slip_controller.py`](days/2026-12-25_force-torque-grasp-slip-controller/grasp_slip_controller.py) | [README](days/2026-12-25_force-torque-grasp-slip-controller/README.md) |
 | 2026-12-24 | ROS 2-compatible control node, topic/QoS broker & executor simulator: typed topics (`/joint_states`, `/cmd_torque`, `/imu/data`, `/diagnostics`, `/e_stop`, `/robot_config`), QoS profiles (Reliability / Durability / History / Deadline / Liveliness) with Request-vs-Offered compatibility matching, TRANSIENT_LOCAL late join, RELIABLE retransmission vs BEST_EFFORT on a lossy / jittery link, deadline & liveliness monitors driving a latched E-Stop fail-safe, Single-Threaded vs Multi-Threaded executor head-of-line blocking, and a rule-based FSE/FAE field summary over 6 verified scenarios | [`ros2_qos_simulator.py`](days/2026-12-24_ros2-qos-control-node/ros2_qos_simulator.py) | [README](days/2026-12-24_ros2-qos-control-node/README.md) |
 | 2026-12-23 | Actuator bus frame parser, CRC verification & field diagnostics: COBS-framed binary frames (header CRC-8 + frame CRC-16), checksum detection bounds, CAN `TEC`/`REC` error-confinement state machine (`ERROR_PASSIVE`, `BUS_OFF`, 128 × 11 recessive-bit recovery), stream parser error taxonomy, sequence-gap loss, latency p99 / jitter, bus load and offline timeout metrics, and a rule-based FSE troubleshooting report over 7 scenarios | [`actuator_bus_diagnostics.py`](days/2026-12-23_can-uart-frame-diagnostics/actuator_bus_diagnostics.py) | [README](days/2026-12-23_can-uart-frame-diagnostics/README.md) |
 | 2026-12-17 | ZMP balance & LIPM walking: support-polygon stability margins, ankle strategy, capture-point footstep placement | [`zmp_balance.py`](days/2026-12-17_zmp-bipedal-balance/zmp_balance.py) | [README](days/2026-12-17_zmp-bipedal-balance/README.md) |
@@ -60,8 +64,8 @@ days/
 ## Running an Entry
 
 ```bash
-cd days/2026-12-24_ros2-qos-control-node
-python3 ros2_qos_simulator.py
+cd days/2026-12-25_force-torque-grasp-slip-controller
+python3 grasp_slip_controller.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -105,7 +109,14 @@ TRANSIENT_LOCAL retained state for late joiners, a lossy / jittery link with
 RELIABLE retransmission compared against BEST_EFFORT, deadline and liveliness
 monitors driving a latched E-Stop fail-safe, and single-threaded vs multi-threaded
 executor head-of-line blocking - and closes with a rule-based FSE/FAE loop-health
-summary, verified over six scenarios.
+summary, verified over six scenarios; day 9 builds the contact layer - a two-pad
+Coulomb friction cone with Hunt-Crossley / Kelvin-Voigt contact models, a 6x6 tactile
+taxel array and a 6-axis wrist force/torque sensor with noise, bias drift and a
+least-squares tare, a three-channel slip detector (vibration energy, load residual,
+friction margin), and a grasp-force state machine (ramp + PI + feed-forward, slip
+recovery with friction adaptation, crush ceiling and drop latch) - verified over six
+scenarios from a nominal hold to an oily film, transport acceleration, sensor drift
+and fault latches.
 A failing check raises `AssertionError`, so a green run is a real verification rather
 than a printout.
 
