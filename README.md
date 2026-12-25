@@ -45,12 +45,16 @@ days/
   2026-12-25_force-torque-grasp-slip-controller/
     grasp_slip_controller.py  # friction cone + contact models, tactile/F-T sensors, slip detector, grasp FSM (stdlib only)
     README.md
+  2026-12-26_imu-encoder-field-calibration/
+    sensor_calibration.py  # six-position accel fit, gyro temperature drift + Allan deviation, encoder harmonics/backlash + anomaly detection, commissioning gate (stdlib only)
+    README.md
 ```
 
 ## Daily Index
 
 | Date | Topic | Module | Notes |
 | --- | --- | --- | --- |
+| 2026-12-26 | IMU & joint encoder field calibration + commissioning gate: accelerometer six-position least squares (`m = M a + b`; bias, scale, non-orthogonality; closed-form cross-check; design rank & condition number), gyroscope temperature-drift model (constant / linear / quadratic fit, thermal hysteresis, out-of-sample check, overlapping Allan deviation), encoder harmonic + backlash model (home index offset, 1st/2nd harmonic eccentricity, hysteresis loop width, fixed-point inverse), anomaly detection (glitches, stuck reading, noise burst, missed counts with de-stepping and refit), and a WARN / FAIL acceptance gate over 6 commissioning scenarios | [`sensor_calibration.py`](days/2026-12-26_imu-encoder-field-calibration/sensor_calibration.py) | [README](days/2026-12-26_imu-encoder-field-calibration/README.md) |
 | 2026-12-25 | Tactile / force-torque grasp controller & slip detection: two-pad Coulomb friction cone, Hunt-Crossley and Kelvin-Voigt contact models, 6x6 tactile taxel pads (parabolic contact patch, noise, bias drift, 300 Hz slip vibration) and a 6-axis wrist F/T sensor with a least-squares tare, a three-channel slip detector (vibration energy, load residual, friction margin) with on/off debounce, and an IDLE / APPROACH / CONTACT / HOLD / SLIP_RECOVERY / RELEASE / FAULT controller with feed-forward + PI force control, `mu_hat` adaptation, crush ceiling and drop latch, verified over 6 scenarios | [`grasp_slip_controller.py`](days/2026-12-25_force-torque-grasp-slip-controller/grasp_slip_controller.py) | [README](days/2026-12-25_force-torque-grasp-slip-controller/README.md) |
 | 2026-12-24 | ROS 2-compatible control node, topic/QoS broker & executor simulator: typed topics (`/joint_states`, `/cmd_torque`, `/imu/data`, `/diagnostics`, `/e_stop`, `/robot_config`), QoS profiles (Reliability / Durability / History / Deadline / Liveliness) with Request-vs-Offered compatibility matching, TRANSIENT_LOCAL late join, RELIABLE retransmission vs BEST_EFFORT on a lossy / jittery link, deadline & liveliness monitors driving a latched E-Stop fail-safe, Single-Threaded vs Multi-Threaded executor head-of-line blocking, and a rule-based FSE/FAE field summary over 6 verified scenarios | [`ros2_qos_simulator.py`](days/2026-12-24_ros2-qos-control-node/ros2_qos_simulator.py) | [README](days/2026-12-24_ros2-qos-control-node/README.md) |
 | 2026-12-23 | Actuator bus frame parser, CRC verification & field diagnostics: COBS-framed binary frames (header CRC-8 + frame CRC-16), checksum detection bounds, CAN `TEC`/`REC` error-confinement state machine (`ERROR_PASSIVE`, `BUS_OFF`, 128 × 11 recessive-bit recovery), stream parser error taxonomy, sequence-gap loss, latency p99 / jitter, bus load and offline timeout metrics, and a rule-based FSE troubleshooting report over 7 scenarios | [`actuator_bus_diagnostics.py`](days/2026-12-23_can-uart-frame-diagnostics/actuator_bus_diagnostics.py) | [README](days/2026-12-23_can-uart-frame-diagnostics/README.md) |
@@ -64,8 +68,8 @@ days/
 ## Running an Entry
 
 ```bash
-cd days/2026-12-25_force-torque-grasp-slip-controller
-python3 grasp_slip_controller.py
+cd days/2026-12-26_imu-encoder-field-calibration
+python3 sensor_calibration.py
 ```
 
 Each module exits with status `0` and prints a report only if every internal assertion
@@ -116,7 +120,13 @@ least-squares tare, a three-channel slip detector (vibration energy, load residu
 friction margin), and a grasp-force state machine (ramp + PI + feed-forward, slip
 recovery with friction adaptation, crush ceiling and drop latch) - verified over six
 scenarios from a nominal hold to an oily film, transport acceleration, sensor drift
-and fault latches.
+and fault latches; day 10 builds the sensor commissioning layer - a six-position
+accelerometer least-squares fit that equals the closed-form solution and drives the
+norm residual to the noise floor, a gyroscope temperature-drift model checked out of
+sample and by overlapping Allan deviation, an encoder harmonic + backlash model with
+glitch / stuck / noise-burst / missed-count detection that de-steps and refits, and
+a WARN / FAIL commissioning gate over six scenarios from a healthy unit to an
+incomplete pose set.
 A failing check raises `AssertionError`, so a green run is a real verification rather
 than a printout.
 
